@@ -77,7 +77,6 @@ def fmt_date(d) -> str:
 
 def create_driver() -> webdriver.Chrome:
     options = Options()
-    
     options.add_argument("--headless=new")
     options.add_argument("--no-sandbox")
     options.add_argument("--disable-dev-shm-usage")
@@ -87,7 +86,6 @@ def create_driver() -> webdriver.Chrome:
         "user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
         "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
     )
-
     service = Service(ChromeDriverManager().install())
     return webdriver.Chrome(service=service, options=options)
 
@@ -261,56 +259,61 @@ def print_results(results: list, heading: str) -> None:
 # ── Main ──────────────────────────────────────────────────────────────────────
 
 def main() -> None:
-    print("[Info] Launching browser...")
-    driver = create_driver()
+    sent = 0
+    while sent < 10:
+        print("[Info] Launching browser...")
+        driver = create_driver()
 
-    try:
-        driver.get(URL)
-        print(f"[Info] Page title: {driver.title}")
-        wait_for_page(driver)
-        time.sleep(3)
+        try:
+            driver.get(URL)
+            print(f"[Info] Page title: {driver.title}")
+            wait_for_page(driver)
+            time.sleep(3)
 
-        scraped = extract_results(driver)
-        print(f"[Info] Scraped {len(scraped)} U16 result(s) from page.")
+            scraped = extract_results(driver)
+            print(f"[Info] Scraped {len(scraped)} U16 result(s) from page.")
 
-        if not scraped:
-            print("[Info] No results found. Re-run with DEBUG = True to inspect page structure.")
-            return
+            if not scraped:
+                print("[Info] No results found. Re-run with DEBUG = True to inspect page structure.")
+                return
 
-        scraped = filter_by_date(scraped)
+            scraped = filter_by_date(scraped)
 
-        # Load what we already have
-        _existing_rows, existing_keys = load_csv()
+            # Load what we already have
+            _existing_rows, existing_keys = load_csv()
 
-        # Split into new vs already-known
-        new_results  = [r for r in scraped if match_key(r) not in existing_keys]
-        seen_results = [r for r in scraped if match_key(r) in existing_keys]
+            # Split into new vs already-known
+            new_results  = [r for r in scraped if match_key(r) not in existing_keys]
+            seen_results = [r for r in scraped if match_key(r) in existing_keys]
 
-        if new_results:
-            append_to_csv(new_results)
-            print_results(
-                new_results,
-                f"FNSW Girls\u2019 Youth League One \u2013 U16  NEW results"
-            )
+            if new_results:
+                append_to_csv(new_results)
+                print_results(
+                    new_results,
+                    f"FNSW Girls\u2019 Youth League One \u2013 U16  NEW results"
+                )
 
-            for r in new_results:
-                score = f"{r['home_score']} \u2013 {r['away_score']}"
-                msg = "\n" + f"{r['date']:<14}  {r['home_team']:<30}  {score:^7}  {r['away_team']}"
-                # send_sms("+61415390174", msg)
-                # send_sms("+61492915525", msg)
-        else:
-            print("\n[Info] No new results since last run.\n")
+                for r in new_results:
+                    score = f"{r['home_score']} \u2013 {r['away_score']}"
+                    msg = "\n" + f"{r['date']:<14}  {r['home_team']:<30}  {score:^7}  {r['away_team']}"
+                    send_sms("+61415390174", msg)
+                    send_sms("+61492915525", msg)
+                    sent = sent + 1
+            else:
+                print("\n[Info] No new results since last run.\n")
 
-        if seen_results:
-            print(f"[Info] {len(seen_results)} result(s) already in {CSV_PATH} — not shown.")
+            if seen_results:
+                print(f"[Info] {len(seen_results)} result(s) already in {CSV_PATH} — not shown.")
 
-    finally:
-        driver.quit()
-        print("[Info] Browser closed.")
+        finally:
+            driver.quit()
+            print("[Info] Browser closed.")
+        time.sleep(300)
 
 def send_sms(to: str, body: str) -> None:
     ACCOUNT_SID = "ACd4ccf248b6313415f27577feeaa6b0f2"
-    AUTH_TOKEN = "b2cbc184f2081d224e5a8b155c852e6d"
+    # AUTH_TOKEN = "b2cbc184f2081d224e5a8b155c852e6d"
+    AUTH_TOKEN = "397d1d406364cbea7056ceba33a1bca6"
 
     # Your Twilio phone number (from Console > Phone Numbers)
     FROM_NUMBER = "+12298007523"
